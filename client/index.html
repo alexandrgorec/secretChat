@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Encrypted Chat</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Auth Screen -->
+<div id="auth-screen">
+  <div class="auth-panel">
+    <h2>&#128274; Encrypted Chat</h2>
+    <p class="subtitle">AES-256-GCM &middot; End-to-End Encrypted &middot; P2P</p>
+
+    <label for="auth-username">Username</label>
+    <input type="text" id="auth-username" placeholder="alice" autocomplete="username">
+
+    <label for="auth-password">Password</label>
+    <input type="password" id="auth-password" placeholder="Account password (min 8 chars)" autocomplete="current-password">
+
+    <div class="auth-buttons">
+      <button id="btn-register" class="secondary">Register</button>
+      <button id="btn-login">Log In</button>
+    </div>
+
+    <div id="auth-error" class="auth-message error" style="display:none"></div>
+    <div id="auth-success" class="auth-message success" style="display:none"></div>
+  </div>
+</div>
+
+<!-- Contacts Screen -->
+<div id="contacts-screen" style="display:none">
+  <div class="contacts-header">
+    <h2>&#128274; Chats</h2>
+    <span id="contacts-username" class="current-user"></span>
+    <button id="btn-logout">Logout</button>
+  </div>
+
+  <div class="new-chat-form">
+    <input type="text" id="new-chat-peer" placeholder="Username to chat with" autocomplete="off">
+    <input type="password" id="new-chat-key" placeholder="Shared encryption key" autocomplete="off">
+    <button id="btn-new-chat">Start Chat</button>
+  </div>
+
+  <div id="contacts-error" class="auth-message error" style="display:none"></div>
+  <div id="contacts-list"></div>
+</div>
+
+<!-- Key Prompt Overlay -->
+<div id="key-prompt-overlay" class="key-prompt-overlay" style="display:none">
+  <div class="auth-panel">
+    <h2>&#128273; Encryption Key</h2>
+    <label id="key-prompt-label" for="key-prompt-input">Enter encryption key:</label>
+    <input type="password" id="key-prompt-input" placeholder="Shared encryption key" autocomplete="off">
+    <div class="auth-buttons">
+      <button id="key-prompt-cancel" class="secondary">Cancel</button>
+      <button id="key-prompt-ok">Open Chat</button>
+    </div>
+  </div>
+</div>
+
+<!-- Chat Screen -->
+<div id="chat-screen" style="display:none">
+  <div class="chat-header">
+    <button id="btn-back" class="back-btn">&#8592;</button>
+    <div class="chat-header-info">
+      <span id="chat-peer-name" class="peer-name"></span>
+      <span id="peer-status" class="peer-status offline">offline</span>
+    </div>
+    <button id="btn-call" class="call-btn" title="Voice call">&#128222;</button>
+    <button id="btn-video-call" class="call-btn video-call-btn" title="Video call">&#128249;</button>
+  </div>
+
+  <!-- Video call container -->
+  <div id="video-container" class="video-container" style="display:none">
+    <video id="remote-video" class="remote-video" autoplay playsinline></video>
+    <video id="local-video" class="local-video" autoplay playsinline muted></video>
+  </div>
+
+  <!-- Incoming call overlay -->
+  <div id="incoming-call" class="incoming-call-overlay" style="display:none">
+    <div class="incoming-call-panel">
+      <div id="incoming-call-icon" class="incoming-call-icon">&#128222;</div>
+      <div id="incoming-caller" class="incoming-caller"></div>
+      <div id="incoming-call-label" class="incoming-call-label">Incoming voice call</div>
+      <div class="incoming-call-buttons">
+        <button id="btn-accept-call" class="call-accept">Accept</button>
+        <button id="btn-reject-call" class="call-reject">Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-call status bar -->
+  <div id="call-status" class="call-status-bar" style="display:none">
+    <span class="call-dot"></span>
+    <span id="call-timer">0:00</span>
+    <button id="btn-toggle-mic" class="call-control-btn mic-on" title="Toggle microphone">&#127908;</button>
+    <button id="btn-toggle-camera" class="call-control-btn cam-off" title="Toggle camera" style="display:none">&#128249;</button>
+    <button id="btn-end-call" class="call-end-btn">End Call</button>
+  </div>
+
+  <div id="messages"></div>
+
+  <div class="input-area">
+    <button id="btn-attach" title="Send image or video">&#128206;</button>
+    <input type="text" id="input-message" placeholder="Type a message..." autocomplete="off">
+    <button id="btn-voice" title="Hold to record voice message">&#127908;</button>
+    <button id="btn-send">&#10148;</button>
+  </div>
+  <div id="recording-indicator" class="recording-indicator" style="display:none">
+    <span class="recording-dot"></span>
+    <span id="recording-time">0:00</span>
+    <button id="btn-cancel-recording" class="recording-cancel">Cancel</button>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

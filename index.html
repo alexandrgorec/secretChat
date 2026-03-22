@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Encrypted Chat Demo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f0f0f; color: #e0e0e0; height: 100vh; }
+
+  /* Login */
+  .login-screen { display: flex; justify-content: center; align-items: center; height: 100vh; gap: 60px; }
+  .login-panel { background: #1a1a2e; border-radius: 12px; padding: 32px; width: 320px; border: 1px solid #333; }
+  .login-panel h2 { margin-bottom: 20px; color: #7c83ff; font-size: 18px; }
+  .login-panel label { display: block; margin-bottom: 6px; font-size: 13px; color: #aaa; }
+  .login-panel input { width: 100%; padding: 10px 12px; margin-bottom: 16px; background: #0f0f1a; border: 1px solid #444; border-radius: 8px; color: #e0e0e0; font-size: 14px; outline: none; }
+  .login-panel input:focus { border-color: #7c83ff; }
+  .login-panel button { width: 100%; padding: 10px; background: #7c83ff; color: #fff; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; transition: background 0.2s; }
+  .login-panel button:hover { background: #6a70e0; }
+  .login-panel button:disabled { background: #444; cursor: not-allowed; }
+  .login-divider { font-size: 14px; color: #555; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .login-divider .lock-icon { font-size: 32px; }
+
+  /* Chat */
+  .chat-screen { display: none; height: 100vh; }
+  .chat-header { background: #1a1a2e; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
+  .chat-header h1 { font-size: 16px; color: #7c83ff; }
+  .chat-header .info { font-size: 12px; color: #888; }
+  .chat-header button { padding: 6px 16px; background: #333; color: #ccc; border: 1px solid #555; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .chat-header button:hover { background: #444; }
+  .chat-container { display: flex; height: calc(100vh - 50px); }
+  .chat-panel { flex: 1; display: flex; flex-direction: column; border-right: 1px solid #333; }
+  .chat-panel:last-child { border-right: none; }
+  .panel-header { padding: 10px 16px; background: #16213e; font-size: 13px; color: #7c83ff; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; }
+  .panel-header .user-name { font-weight: 600; }
+  .panel-header .key-status { font-size: 11px; color: #4caf50; }
+  .panel-header .key-status.mismatch { color: #ff5252; }
+  .messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .message { max-width: 80%; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.4; position: relative; cursor: default; }
+  .message.sent { align-self: flex-end; background: #2a2a5e; border-bottom-right-radius: 4px; }
+  .message.received { align-self: flex-start; background: #1e3a3a; border-bottom-left-radius: 4px; }
+  .message.error { background: #3a1e1e; color: #ff8a80; font-style: italic; }
+  .message .sender { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .message .encrypted-view { display: none; margin-top: 8px; padding: 8px; background: #0a0a15; border-radius: 6px; font-family: monospace; font-size: 11px; color: #666; word-break: break-all; }
+  .message:hover .encrypted-view { display: block; }
+  .message .time { font-size: 10px; color: #666; margin-top: 4px; text-align: right; }
+  .input-area { display: flex; padding: 12px; gap: 8px; background: #1a1a2e; border-top: 1px solid #333; }
+  .input-area input { flex: 1; padding: 10px 14px; background: #0f0f1a; border: 1px solid #444; border-radius: 8px; color: #e0e0e0; font-size: 14px; outline: none; }
+  .input-area input:focus { border-color: #7c83ff; }
+  .input-area button { padding: 10px 20px; background: #7c83ff; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; }
+  .input-area button:hover { background: #6a70e0; }
+
+  .toggle-encrypted { font-size: 11px; color: #666; cursor: pointer; text-decoration: underline; }
+  .toggle-encrypted:hover { color: #aaa; }
+</style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-panel" id="loginPanel1">
+    <h2>Пользователь 1</h2>
+    <label for="name1">Имя</label>
+    <input type="text" id="name1" placeholder="Например: Алиса" autocomplete="off">
+    <label for="key1">Секретный ключ</label>
+    <input type="password" id="key1" placeholder="Общий секретный ключ">
+    <button id="loginBtn1" disabled>Войти</button>
+  </div>
+
+  <div class="login-divider">
+    <div class="lock-icon">&#128274;</div>
+    <div>AES-256-GCM</div>
+    <div>PBKDF2</div>
+  </div>
+
+  <div class="login-panel" id="loginPanel2">
+    <h2>Пользователь 2</h2>
+    <label for="name2">Имя</label>
+    <input type="text" id="name2" placeholder="Например: Боб" autocomplete="off">
+    <label for="key2">Секретный ключ</label>
+    <input type="password" id="key2" placeholder="Общий секретный ключ">
+    <button id="loginBtn2" disabled>Войти</button>
+  </div>
+</div>
+
+<!-- Chat Screen -->
+<div class="chat-screen" id="chatScreen">
+  <div class="chat-header">
+    <h1>&#128274; Encrypted Chat Demo</h1>
+    <span class="info" id="encInfo"></span>
+    <button id="logoutBtn">Выйти</button>
+  </div>
+  <div class="chat-container">
+    <div class="chat-panel" id="panel1">
+      <div class="panel-header">
+        <span class="user-name" id="panelName1"></span>
+        <span class="key-status" id="keyStatus1"></span>
+      </div>
+      <div class="messages" id="messages1"></div>
+      <div class="input-area">
+        <input type="text" id="input1" placeholder="Введите сообщение..." autocomplete="off">
+        <button id="sendBtn1">&#10148;</button>
+      </div>
+    </div>
+    <div class="chat-panel" id="panel2">
+      <div class="panel-header">
+        <span class="user-name" id="panelName2"></span>
+        <span class="key-status" id="keyStatus2"></span>
+      </div>
+      <div class="messages" id="messages2"></div>
+      <div class="input-area">
+        <input type="text" id="input2" placeholder="Введите сообщение..." autocomplete="off">
+        <button id="sendBtn2">&#10148;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== Crypto Module ====================
+
+const PBKDF2_ITERATIONS = 600000;
+
+async function deriveKey(password, salt) {
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(password),
+    'PBKDF2',
+    false,
+    ['deriveKey']
+  );
+  return crypto.subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt: enc.encode(salt),
+      iterations: PBKDF2_ITERATIONS,
+      hash: 'SHA-256'
+    },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+async function encrypt(plaintext, key) {
+  const enc = new TextEncoder();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    enc.encode(plaintext)
+  );
+  return {
+    iv: arrayBufferToBase64(iv),
+    ciphertext: arrayBufferToBase64(ciphertext)
+  };
+}
+
+async function decrypt(encryptedData, key) {
+  const iv = base64ToArrayBuffer(encryptedData.iv);
+  const ciphertext = base64ToArrayBuffer(encryptedData.ciphertext);
+  const decrypted = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    ciphertext
+  );
+  return new TextDecoder().decode(decrypted);
+}
+
+function arrayBufferToBase64(buffer) {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary);
+}
+
+function base64ToArrayBuffer(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function makeSalt(name1, name2) {
+  return [name1, name2].sort().join(':');
+}
+
+// ==================== App State ====================
+
+const state = {
+  users: [null, null],       // { name, password, key }
+  messages: [],              // { sender, encryptedData, timestamp }
+  loggedIn: [false, false]
+};
+
+// ==================== UI Logic ====================
+
+const $ = id => document.getElementById(id);
+
+// Login validation
+['name1', 'key1'].forEach(id => $(id).addEventListener('input', () => {
+  $('loginBtn1').disabled = !$('name1').value.trim() || !$('key1').value;
+}));
+['name2', 'key2'].forEach(id => $(id).addEventListener('input', () => {
+  $('loginBtn2').disabled = !$('name2').value.trim() || !$('key2').value;
+}));
+
+$('loginBtn1').addEventListener('click', () => loginUser(0));
+$('loginBtn2').addEventListener('click', () => loginUser(1));
+$('logoutBtn').addEventListener('click', logout);
+$('sendBtn1').addEventListener('click', () => sendMessage(0));
+$('sendBtn2').addEventListener('click', () => sendMessage(1));
+$('input1').addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(0); });
+$('input2').addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(1); });
+
+async function loginUser(idx) {
+  const name = $(`name${idx + 1}`).value.trim();
+  const password = $(`key${idx + 1}`).value;
+
+  // Disable button during key derivation
+  const btn = $(`loginBtn${idx + 1}`);
+  btn.textContent = 'Генерация ключа...';
+  btn.disabled = true;
+
+  state.users[idx] = { name, password };
+  state.loggedIn[idx] = true;
+
+  // Disable login panel
+  $(`loginPanel${idx + 1}`).style.opacity = '0.5';
+  $(`loginPanel${idx + 1}`).querySelectorAll('input, button').forEach(el => el.disabled = true);
+
+  if (state.loggedIn[0] && state.loggedIn[1]) {
+    await initChat();
+  }
+}
+
+async function initChat() {
+  const salt = makeSalt(state.users[0].name, state.users[1].name);
+
+  // Derive keys for both users
+  state.users[0].key = await deriveKey(state.users[0].password, salt);
+  state.users[1].key = await deriveKey(state.users[1].password, salt);
+
+  // Setup UI
+  $('panelName1').textContent = state.users[0].name;
+  $('panelName2').textContent = state.users[1].name;
+
+  const keysMatch = state.users[0].password === state.users[1].password;
+  const statusText = keysMatch ? '&#9989; Ключи совпадают' : '&#10060; Ключи разные';
+  const statusClass = keysMatch ? 'key-status' : 'key-status mismatch';
+  $('keyStatus1').innerHTML = statusText;
+  $('keyStatus1').className = statusClass;
+  $('keyStatus2').innerHTML = statusText;
+  $('keyStatus2').className = statusClass;
+
+  $('encInfo').textContent = `AES-256-GCM | PBKDF2 (${PBKDF2_ITERATIONS.toLocaleString()} итераций) | Salt: ${salt}`;
+
+  // Switch screens
+  $('loginScreen').style.display = 'none';
+  $('chatScreen').style.display = 'flex';
+  $('chatScreen').style.flexDirection = 'column';
+
+  // Clear passwords from memory
+  state.users[0].password = null;
+  state.users[1].password = null;
+}
+
+async function sendMessage(senderIdx) {
+  const input = $(`input${senderIdx + 1}`);
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+
+  const sender = state.users[senderIdx];
+  const encryptedData = await encrypt(text, sender.key);
+  const timestamp = new Date();
+
+  const msg = { senderIdx, senderName: sender.name, encryptedData, timestamp };
+  state.messages.push(msg);
+
+  // Render in both panels
+  await renderMessage(msg, 0);
+  await renderMessage(msg, 1);
+
+  // Scroll to bottom
+  $('messages1').scrollTop = $('messages1').scrollHeight;
+  $('messages2').scrollTop = $('messages2').scrollHeight;
+}
+
+async function renderMessage(msg, viewerIdx) {
+  const container = $(`messages${viewerIdx + 1}`);
+  const viewer = state.users[viewerIdx];
+  const isSent = msg.senderIdx === viewerIdx;
+
+  const div = document.createElement('div');
+  div.className = `message ${isSent ? 'sent' : 'received'}`;
+
+  let decryptedText;
+  try {
+    decryptedText = await decrypt(msg.encryptedData, viewer.key);
+  } catch {
+    decryptedText = null;
+  }
+
+  const time = msg.timestamp.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const encBase64 = `IV: ${msg.encryptedData.iv}\nData: ${msg.encryptedData.ciphertext}`;
+
+  if (decryptedText !== null) {
+    div.innerHTML = `
+      ${!isSent ? `<div class="sender">${msg.senderName}</div>` : ''}
+      <div class="text">${escapeHtml(decryptedText)}</div>
+      <div class="time">${time}</div>
+      <div class="encrypted-view">${escapeHtml(encBase64)}</div>
+    `;
+  } else {
+    div.className = 'message received error';
+    div.innerHTML = `
+      <div class="sender">${msg.senderName}</div>
+      <div class="text">&#128274; Не удалось расшифровать (неверный ключ)</div>
+      <div class="time">${time}</div>
+      <div class="encrypted-view">${escapeHtml(encBase64)}</div>
+    `;
+  }
+
+  container.appendChild(div);
+}
+
+function logout() {
+  state.users = [null, null];
+  state.messages = [];
+  state.loggedIn = [false, false];
+
+  $('messages1').innerHTML = '';
+  $('messages2').innerHTML = '';
+  $('chatScreen').style.display = 'none';
+  $('loginScreen').style.display = 'flex';
+
+  ['loginPanel1', 'loginPanel2'].forEach(id => {
+    $(id).style.opacity = '1';
+    $(id).querySelectorAll('input').forEach(el => { el.disabled = false; el.value = ''; });
+    $(id).querySelector('button').disabled = true;
+    $(id).querySelector('button').textContent = 'Войти';
+  });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+</script>
+</body>
+</html>

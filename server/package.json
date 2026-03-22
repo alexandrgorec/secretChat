@@ -1,0 +1,14 @@
+{
+  "name": "encrypted-chat-server",
+  "version": "1.0.0",
+  "description": "Zero-knowledge relay server for E2E encrypted chat",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.8.0",
+    "ws": "^8.18.0"
+  }
+}
